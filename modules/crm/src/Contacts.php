@@ -146,7 +146,7 @@ final class Contacts
              FROM crm_contacts c
              LEFT JOIN crm_companies co ON co.id = c.company_id
              WHERE c.archived = 0
-               AND (c.name LIKE ? ESCAPE '\\' OR c.email LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\')
+               AND (c.name LIKE ? ESCAPE '!' OR c.email LIKE ? ESCAPE '!' OR c.phone LIKE ? ESCAPE '!')
              ORDER BY c.name LIMIT " . max(1, min(500, $limit)),
             [$like, $like, $like]
         );

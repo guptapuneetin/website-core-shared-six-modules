@@ -319,7 +319,7 @@ final class Quotations
     {
         $year = substr($this->clock->today(), 0, 4);
         $last = (string)$this->db->value(
-            "SELECT reference FROM crm_quotations WHERE reference LIKE ? ESCAPE '\\'
+            "SELECT reference FROM crm_quotations WHERE reference LIKE ? ESCAPE '!'
              ORDER BY reference DESC LIMIT 1",
             ["QTN-{$year}-%"]
         );

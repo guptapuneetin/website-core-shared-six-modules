@@ -113,10 +113,11 @@ final class Companies
         $where = ['archived = 0'];
         $params = [];
         if ($term !== '') {
-            // ESCAPE is explicit: SQLite has no default escape character, so without it
-            // the backslashes below are matched literally and a customer named "100% Pure"
-            // still matches everything.
-            $where[] = "(name LIKE ? ESCAPE '\\' OR tax_id LIKE ? ESCAPE '\\' OR city LIKE ? ESCAPE '\\')";
+            // ESCAPE is explicit because SQLite has no default escape character; the
+            // character is '!' rather than a backslash because MySQL treats a backslash as
+            // an escape inside the literal itself and rejects the clause. See
+            // Str::LIKE_ESCAPE.
+            $where[] = "(name LIKE ? ESCAPE '!' OR tax_id LIKE ? ESCAPE '!' OR city LIKE ? ESCAPE '!')";
             // Escaped so a customer named "100% Pure" does not match everything.
             $like = '%' . self::escapeLike($term) . '%';
             array_push($params, $like, $like, $like);
@@ -224,8 +225,9 @@ final class Companies
         return filter_var($url, FILTER_VALIDATE_URL) ? $url : '';
     }
 
+    /** Kept as a named entry point for callers in this module; the rule lives in the core. */
     public static function escapeLike(string $term): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+        return Str::escapeLike($term);
     }
 }

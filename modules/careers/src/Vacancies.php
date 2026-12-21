@@ -235,7 +235,7 @@ final class Vacancies
     {
         $year = substr($this->clock->today(), 0, 4);
         $last = (string)$this->db->value(
-            "SELECT reference FROM cr_vacancies WHERE reference LIKE ? ESCAPE '\\'
+            "SELECT reference FROM cr_vacancies WHERE reference LIKE ? ESCAPE '!'
              ORDER BY reference DESC LIMIT 1",
             ["VAC-{$year}-%"]
         );

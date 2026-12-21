@@ -282,7 +282,7 @@ final class Enquiries
     {
         $year = substr($this->clock->today(), 0, 4);
         $last = (string)$this->db->value(
-            "SELECT reference FROM crm_enquiries WHERE reference LIKE ? ESCAPE '\\'
+            "SELECT reference FROM crm_enquiries WHERE reference LIKE ? ESCAPE '!'
              ORDER BY reference DESC LIMIT 1",
             ["ENQ-{$year}-%"]
         );

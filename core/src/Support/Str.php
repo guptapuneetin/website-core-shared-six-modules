@@ -58,6 +58,33 @@ final class Str
         return rtrim($at !== false && $at > 20 ? mb_substr($cut, 0, $at) : $cut, " ,;:.") . '…';
     }
 
+    /**
+     * The character used to escape wildcards in a LIKE pattern.
+     *
+     * Not a backslash. MySQL treats a backslash as an escape character inside the string
+     * literal itself, so `ESCAPE '\\'` is a syntax error there, while SQLite reads the same
+     * literal as one backslash and accepts it. An exclamation mark is literal on both, and a
+     * search that silently matches the whole table because its escape clause was wrong looks
+     * exactly like a search that works.
+     */
+    public const LIKE_ESCAPE = '!';
+
+    /**
+     * Escape the wildcards in a term going into a LIKE pattern.
+     *
+     * Without this, a customer named "100% Pure" matches every row, and `_` matches any
+     * single character. Pair it with `LIKE ? ESCAPE '!'` — the escape clause is required,
+     * because SQLite has no default escape character at all.
+     */
+    public static function escapeLike(string $term): string
+    {
+        return str_replace(
+            [self::LIKE_ESCAPE, '%', '_'],
+            [self::LIKE_ESCAPE . self::LIKE_ESCAPE, self::LIKE_ESCAPE . '%', self::LIKE_ESCAPE . '_'],
+            $term
+        );
+    }
+
     /** A random, URL-safe identifier. Not a password and not a token: use random_bytes for those. */
     public static function reference(string $prefix = ''): string
     {

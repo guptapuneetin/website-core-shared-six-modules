@@ -78,8 +78,24 @@ final class ConnectionTest extends TestCase
 
     public function testForeignKeysAreEnabled(): void
     {
-        // Off by default in SQLite, which turns every ON DELETE CASCADE into a no-op.
+        // Off by default in SQLite, which turns every ON DELETE CASCADE into a no-op. The
+        // check is engine-specific because PRAGMA is SQLite syntax; InnoDB enforces foreign
+        // keys as standard, and the cascade tests in each module prove it on both.
+        if ($this->db->driver() !== 'sqlite') {
+            self::assertSame(
+                1,
+                (int)$this->db->value("SELECT @@foreign_key_checks")
+            );
+
+            return;
+        }
         self::assertSame(1, (int)$this->db->value('PRAGMA foreign_keys'));
+    }
+
+    /** A scratch table with an indexable column — MySQL cannot index TEXT without a length. */
+    private function scratchTable(): void
+    {
+        $this->db->run('CREATE TABLE IF NOT EXISTS ix_scratch (id INT, label VARCHAR(64))');
     }
 
     public function testEnsureIndexCreatesAnIndexAndIsSafeToRepeat(): void
@@ -87,20 +103,22 @@ final class ConnectionTest extends TestCase
         // The reason this method exists: CREATE INDEX IF NOT EXISTS is SQLite syntax that
         // MySQL rejects outright, so a migration written that way cannot be applied there
         // at all. Running it twice must be a no-op on both engines.
-        $this->db->ensureIndex('settings', 'ix_test_value', ['value']);
-        self::assertTrue($this->db->indexExists('settings', 'ix_test_value'));
+        $this->scratchTable();
+        $this->db->ensureIndex('ix_scratch', 'ix_scratch_label', ['label']);
+        self::assertTrue($this->db->indexExists('ix_scratch', 'ix_scratch_label'));
 
-        $this->db->ensureIndex('settings', 'ix_test_value', ['value']);
-        self::assertTrue($this->db->indexExists('settings', 'ix_test_value'));
+        $this->db->ensureIndex('ix_scratch', 'ix_scratch_label', ['label']);
+        self::assertTrue($this->db->indexExists('ix_scratch', 'ix_scratch_label'));
     }
 
     public function testEnsureIndexCanEnforceUniqueness(): void
     {
-        $this->db->insert('settings', ['key_name' => 'a', 'value' => 'one']);
-        $this->db->ensureIndex('settings', 'ux_test_value', ['value'], true);
+        $this->scratchTable();
+        $this->db->insert('ix_scratch', ['id' => 1, 'label' => 'one']);
+        $this->db->ensureIndex('ix_scratch', 'ux_scratch_label', ['label'], true);
 
         $this->expectException(\PDOException::class);
-        $this->db->insert('settings', ['key_name' => 'b', 'value' => 'one']);
+        $this->db->insert('ix_scratch', ['id' => 2, 'label' => 'one']);
     }
 
     public function testEnsureIndexRefusesAnUnsafeName(): void

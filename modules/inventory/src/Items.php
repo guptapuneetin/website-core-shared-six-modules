@@ -144,7 +144,7 @@ final class Items
         $where = ['active = 1'];
         $params = [];
         if ($term !== '') {
-            $where[] = "(name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\')";
+            $where[] = "(name LIKE ? ESCAPE '!' OR sku LIKE ? ESCAPE '!')";
             $like = '%' . self::escapeLike($term) . '%';
             array_push($params, $like, $like);
         }
@@ -174,7 +174,7 @@ final class Items
         $where = ["visibility = 'public'", 'active = 1'];
         $params = [];
         if ($term !== '') {
-            $where[] = "(name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\' OR category LIKE ? ESCAPE '\\')";
+            $where[] = "(name LIKE ? ESCAPE '!' OR sku LIKE ? ESCAPE '!' OR category LIKE ? ESCAPE '!')";
             $like = '%' . self::escapeLike($term) . '%';
             array_push($params, $like, $like, $like);
         }
@@ -262,8 +262,9 @@ final class Items
         return $slug;
     }
 
+    /** Kept as a named entry point for callers in this module; the rule lives in the core. */
     public static function escapeLike(string $term): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+        return Str::escapeLike($term);
     }
 }
