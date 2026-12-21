@@ -3,7 +3,7 @@
 A shared PHP core and six independent business modules, built to run on ordinary shared
 hosting without a build step, a framework, or a Node toolchain.
 
-[![tests](https://img.shields.io/badge/tests-348%20passing-brightgreen)](#running-the-tests)
+[![tests](https://img.shields.io/badge/tests-355%20passing-brightgreen)](#running-the-tests)
 [![php](https://img.shields.io/badge/php-8.2%20%7C%208.3%20%7C%208.4-777bb4)](#requirements)
 [![databases](https://img.shields.io/badge/databases-SQLite%20%7C%20MySQL-blue)](#requirements)
 
@@ -17,7 +17,7 @@ hosting without a build step, a framework, or a Node toolchain.
 | `platform/careers` | `modules/careers/` | Vacancies, applications, aggregated openings feed | 43 |
 | `platform/seo` | `modules/seo/` | Metadata, structured data, sitemaps, redirects, crawler access | 55 |
 
-**348 tests, 785 assertions.** Each package has its own README with the reasoning behind its
+**355 tests, 790 assertions, on SQLite and MySQL.** Each package has its own README with the reasoning behind its
 design; this file covers what they share.
 
 ---
@@ -168,13 +168,25 @@ DB_DRIVER=mysql DB_HOST=127.0.0.1 DB_DATABASE=platform_test DB_USERNAME=root DB_
   php tools/run-all-tests.php
 ```
 
-This is worth doing, and CI does it on every push. The two engines differ in ways that are
-invisible until they bite: **MySQL parses but silently ignores an inline column-level
-`REFERENCES` on InnoDB**, so an `ON DELETE CASCADE` written that way passes every SQLite test
-and quietly keeps orphan rows in production. That bug was in these migrations and was fixed by
-reading the schema; every foreign key is now declared as a table-level `FOREIGN KEY` clause,
-which both engines honour. Running the same tests on both is a stronger guarantee than reading
-carefully, which is why the MySQL job exists.
+CI runs this on every push, and that job earns its place. The first time it ran, **all 348
+tests failed on MySQL** — the packages could not be installed there at all — while every
+SQLite job passed. Four separate incompatibilities, each of which is invisible to a
+SQLite-only suite:
+
+| What | Why it only shows on MySQL |
+|---|---|
+| `CREATE INDEX IF NOT EXISTS` | SQLite-only syntax; MySQL rejects it outright. Replaced by `Connection::ensureIndex()`, which checks first and then uses portable syntax. |
+| `TEXT NOT NULL DEFAULT ''` | MySQL rejects a literal default on a TEXT column. Those columns are nullable now; every reader casts to string, where null and `''` are the same. |
+| Transactions around DDL | MySQL commits the open transaction implicitly as soon as DDL runs, so `commit()` threw "There is no active transaction" and failed work that had succeeded. Now guarded by `inTransaction()`. |
+| `LIKE ? ESCAPE '\'` | MySQL treats a backslash as an escape inside the string literal itself, making the clause a syntax error. The escape character is now `!`, literal on both. |
+
+A fifth was found earlier by reading rather than running: **MySQL parses but silently ignores
+an inline column-level `REFERENCES` on InnoDB**, so an `ON DELETE CASCADE` written that way
+passes every SQLite test and quietly keeps orphan rows in production. Every foreign key is now
+a table-level `FOREIGN KEY` clause.
+
+That one is the argument for the whole job. Reading carefully caught the quiet bug; only
+running the tests caught the four loud ones. Both suites now pass on both engines.
 
 ---
 
