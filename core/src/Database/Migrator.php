@@ -72,10 +72,18 @@ final class Migrator
                 throw new RuntimeException("Migration {$file} must return a callable.");
             }
 
-            // Each migration runs in its own transaction, so a failure half way leaves the
-            // database as it was and the ledger unmarked. MySQL commits DDL implicitly, so
-            // there the transaction protects the ledger write rather than the schema — which
-            // is why a migration should do one coherent thing.
+            // Each migration runs in its own transaction. On SQLite that makes it
+            // all-or-nothing: a failure half way leaves the database as it was and the
+            // ledger unmarked.
+            //
+            // On MySQL it does not, because DDL commits implicitly — the schema change is
+            // already committed before the ledger row is written, and no rollback can undo
+            // it. That is a property of the engine, not something this class can fix, so
+            // the design accommodates it instead: a migration that fails part way leaves
+            // the ledger unmarked and is retried on the next run, which is safe because
+            // every migration here is written to be re-runnable (CREATE TABLE IF NOT EXISTS,
+            // ensureIndex). A migration that is not re-runnable must not be written.
+            // Connection::hasTransactionalSchema() reports which case an install is in.
             $this->db->transaction(function (Connection $db) use ($migration, $module, $version, $file): void {
                 $migration($db);
                 $db->insert('platform_migrations', [

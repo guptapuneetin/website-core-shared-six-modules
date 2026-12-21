@@ -243,7 +243,13 @@ final class Connection
         $this->pdo->beginTransaction();
         try {
             $result = $work($this);
-            $this->pdo->commit();
+            // Guarded, because MySQL commits the open transaction implicitly as soon as the
+            // closure runs any DDL — CREATE TABLE, CREATE INDEX, ALTER. By the time control
+            // returns here there is nothing left to commit, and an unguarded commit() throws
+            // "There is no active transaction", failing work that in fact succeeded.
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->commit();
+            }
 
             return $result;
         } catch (\Throwable $e) {
@@ -252,6 +258,19 @@ final class Connection
             }
             throw $e;
         }
+    }
+
+    /**
+     * Whether this driver can roll back schema changes.
+     *
+     * False on MySQL, where DDL commits implicitly. It is worth asking before assuming a
+     * migration is all-or-nothing: on MySQL it is not, which is why migrations must be
+     * written to be safely re-runnable (CREATE TABLE IF NOT EXISTS, ensureIndex) rather than
+     * relying on a rollback that will not happen.
+     */
+    public function hasTransactionalSchema(): bool
+    {
+        return $this->driver === 'sqlite';
     }
 
     /**

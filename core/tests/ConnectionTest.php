@@ -122,6 +122,26 @@ final class ConnectionTest extends TestCase
         self::assertTrue($this->db->indexExists('platform_migrations', 'ux_platform_migrations'));
     }
 
+    public function testATransactionContainingSchemaChangesCommitsCleanly(): void
+    {
+        // MySQL commits the open transaction implicitly as soon as DDL runs, so by the time
+        // the closure returns there is nothing left to commit. An unguarded commit() throws
+        // "There is no active transaction" and fails work that actually succeeded — which is
+        // what every migration does, so on MySQL nothing could be installed at all.
+        $this->db->transaction(function ($db): void {
+            $db->run('CREATE TABLE IF NOT EXISTS tx_schema_check (id INT)');
+            $db->ensureIndex('tx_schema_check', 'ix_tx_schema_check', ['id']);
+        });
+
+        self::assertTrue($this->db->tableExists('tx_schema_check'));
+    }
+
+    public function testTheDriverReportsWhetherSchemaChangesCanBeRolledBack(): void
+    {
+        // Worth asking before assuming a migration is all-or-nothing: on MySQL it is not.
+        self::assertSame($this->db->driver() === 'sqlite', $this->db->hasTransactionalSchema());
+    }
+
     public function testTableExistsSeesMigratedTables(): void
     {
         self::assertTrue($this->db->tableExists('users'));
