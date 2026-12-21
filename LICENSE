@@ -1,0 +1,10 @@
+Copyright (c) 2026 the copyright holder. All rights reserved.
+
+This source code is published for reading. No licence to use, copy, modify, merge,
+publish, distribute, sublicense or sell copies of it is granted by its publication here.
+
+If you intend others to be able to use this code, replace this file with an open-source
+licence — MIT and Apache-2.0 are the usual choices — and change the "license" field in
+each composer.json to match. Until then, a public repository with no licence means the
+code can be read but not legally used by anybody else, which is probably not the
+intention of publishing it.

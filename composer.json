@@ -1,0 +1,24 @@
+{
+    "name": "platform/website-core-shared-six-modules",
+    "description": "A shared PHP core and six independent business modules: CRM, HRMS, inventory, resume builder, careers and SEO.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "repositories": [
+        { "type": "path", "url": "core",                     "options": { "symlink": true } },
+        { "type": "path", "url": "modules/*",                "options": { "symlink": true } }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "php tools/run-all-tests.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

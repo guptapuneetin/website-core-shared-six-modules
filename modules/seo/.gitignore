@@ -1,0 +1,9 @@
+/vendor/
+/var/
+/config.php
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.phpunit.result.cache
+composer.lock
+.DS_Store

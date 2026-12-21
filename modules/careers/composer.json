@@ -1,0 +1,25 @@
+{
+    "name": "platform/careers",
+    "description": "Job openings, applications and an aggregated openings feed, built on platform/core.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "platform/core": "^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": { "Platform\\Careers\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Platform\\Careers\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "migrate": "php bin/migrate.php"
+    },
+    "config": { "sort-packages": true },
+    "minimum-stability": "stable"
+}

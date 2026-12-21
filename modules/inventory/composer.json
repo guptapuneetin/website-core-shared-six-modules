@@ -1,0 +1,25 @@
+{
+    "name": "platform/inventory",
+    "description": "Stock control for internal stores and external (customer-facing) availability, built on platform/core.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "platform/core": "^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": { "Platform\\Inventory\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Platform\\Inventory\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "migrate": "php bin/migrate.php"
+    },
+    "config": { "sort-packages": true },
+    "minimum-stability": "stable"
+}

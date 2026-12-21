@@ -1,0 +1,27 @@
+{
+  "name": "platform/core",
+  "description": "Shared foundation for the business platform modules: database, migrations, authentication, settings, mail and HTTP.",
+  "type": "library",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": { "Platform\\Core\\": "src/" }
+  },
+  "autoload-dev": {
+    "psr-4": { "Platform\\Core\\Tests\\": "tests/" }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "migrate": "php bin/migrate.php"
+  },
+  "config": { "sort-packages": true },
+  "minimum-stability": "stable"
+}

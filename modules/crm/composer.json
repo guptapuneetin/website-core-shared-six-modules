@@ -1,0 +1,25 @@
+{
+    "name": "platform/crm",
+    "description": "Customer relationship management: companies, contacts, enquiries, quotations and a pipeline, built on platform/core.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "platform/core": "^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": { "Platform\\Crm\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Platform\\Crm\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "migrate": "php bin/migrate.php"
+    },
+    "config": { "sort-packages": true },
+    "minimum-stability": "stable"
+}
