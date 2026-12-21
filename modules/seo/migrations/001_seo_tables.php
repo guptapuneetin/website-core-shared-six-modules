@@ -27,7 +27,7 @@ return function (Connection $db): void {
         in_sitemap INT NOT NULL DEFAULT 1,
         updated_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_seo_pages_path ON seo_pages (path)');
+    $db->ensureIndex('seo_pages', 'ux_seo_pages_path', ['path'], true);
 
     /*
      * Redirects, so a renamed page keeps whatever standing the old URL had.
@@ -44,7 +44,7 @@ return function (Connection $db): void {
         last_hit_at VARCHAR(25) NULL,
         created_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_seo_redirects_from ON seo_redirects (from_path)');
+    $db->ensureIndex('seo_redirects', 'ux_seo_redirects_from', ['from_path'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS seo_submissions (
         id {$auto},
@@ -55,5 +55,5 @@ return function (Connection $db): void {
         detail VARCHAR(500) NOT NULL DEFAULT '',
         submitted_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_seo_submissions ON seo_submissions (target, submitted_at)');
+    $db->ensureIndex('seo_submissions', 'ix_seo_submissions', ['target', 'submitted_at']);
 };

@@ -40,9 +40,9 @@ return function (Connection $db): void {
         updated_at VARCHAR(25) NOT NULL,
         FOREIGN KEY (manager_id) REFERENCES hr_employees(id) ON DELETE SET NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_employees_no ON hr_employees (employee_no)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_hr_employees_status ON hr_employees (status, name)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_hr_employees_manager ON hr_employees (manager_id)');
+    $db->ensureIndex('hr_employees', 'ux_hr_employees_no', ['employee_no'], true);
+    $db->ensureIndex('hr_employees', 'ix_hr_employees_status', ['status', 'name']);
+    $db->ensureIndex('hr_employees', 'ix_hr_employees_manager', ['manager_id']);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_leave_types (
         id {$auto},
@@ -54,7 +54,7 @@ return function (Connection $db): void {
         requires_note INT NOT NULL DEFAULT 0,
         active INT NOT NULL DEFAULT 1
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_leave_types_code ON hr_leave_types (code)');
+    $db->ensureIndex('hr_leave_types', 'ux_hr_leave_types_code', ['code'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_leave_balances (
         id {$auto},
@@ -70,7 +70,7 @@ return function (Connection $db): void {
     )");
     // One balance row per employee, type and year — the uniqueness is what stops two
     // concurrent approvals from creating two rows and each deducting from its own.
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_balance ON hr_leave_balances (employee_id, leave_type_id, year)');
+    $db->ensureIndex('hr_leave_balances', 'ux_hr_balance', ['employee_id', 'leave_type_id', 'year'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_leave_requests (
         id {$auto},
@@ -90,8 +90,8 @@ return function (Connection $db): void {
         FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE,
         FOREIGN KEY (leave_type_id) REFERENCES hr_leave_types(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_hr_leave_requests ON hr_leave_requests (employee_id, starts_on)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_hr_leave_pending ON hr_leave_requests (status, starts_on)');
+    $db->ensureIndex('hr_leave_requests', 'ix_hr_leave_requests', ['employee_id', 'starts_on']);
+    $db->ensureIndex('hr_leave_requests', 'ix_hr_leave_pending', ['status', 'starts_on']);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_attendance (
         id {$auto},
@@ -107,7 +107,7 @@ return function (Connection $db): void {
     )");
     // One record per person per day. Without this a double submission shows as two days
     // worked, and the month's total is wrong in a way nobody notices until payroll.
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_attendance ON hr_attendance (employee_id, on_date)');
+    $db->ensureIndex('hr_attendance', 'ux_hr_attendance', ['employee_id', 'on_date'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_holidays (
         id {$auto},
@@ -115,7 +115,7 @@ return function (Connection $db): void {
         name VARCHAR(128) NOT NULL,
         region VARCHAR(64) NOT NULL DEFAULT ''
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_holidays ON hr_holidays (on_date, region)');
+    $db->ensureIndex('hr_holidays', 'ux_hr_holidays', ['on_date', 'region'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS hr_appraisals (
         id {$auto},
@@ -124,14 +124,14 @@ return function (Connection $db): void {
         reviewer_id INT NULL,
         status VARCHAR(16) NOT NULL DEFAULT 'draft',
         rating INT NULL,
-        strengths TEXT NOT NULL DEFAULT '',
-        development TEXT NOT NULL DEFAULT '',
-        goals TEXT NOT NULL DEFAULT '',
-        employee_comment TEXT NOT NULL DEFAULT '',
+        strengths TEXT NULL,
+        development TEXT NULL,
+        goals TEXT NULL,
+        employee_comment TEXT NULL,
         submitted_at VARCHAR(25) NULL,
         created_at VARCHAR(25) NOT NULL,
         updated_at VARCHAR(25) NOT NULL,
         FOREIGN KEY (employee_id) REFERENCES hr_employees(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_hr_appraisals ON hr_appraisals (employee_id, period)');
+    $db->ensureIndex('hr_appraisals', 'ix_hr_appraisals', ['employee_id', 'period']);
 };

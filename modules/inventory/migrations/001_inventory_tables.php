@@ -34,7 +34,7 @@ return function (Connection $db): void {
         name VARCHAR(255) NOT NULL,
         slug VARCHAR(255) NOT NULL,
         category VARCHAR(128) NOT NULL DEFAULT '',
-        description TEXT NOT NULL DEFAULT '',
+        description TEXT NULL,
         unit VARCHAR(32) NOT NULL DEFAULT 'each',
         pack_size VARCHAR(64) NOT NULL DEFAULT '',
         hazard_class VARCHAR(64) NOT NULL DEFAULT '',
@@ -51,9 +51,9 @@ return function (Connection $db): void {
         created_at VARCHAR(25) NOT NULL,
         updated_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_items_sku ON inv_items (sku)');
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_items_slug ON inv_items (slug)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_inv_items_public ON inv_items (visibility, active, name)');
+    $db->ensureIndex('inv_items', 'ux_inv_items_sku', ['sku'], true);
+    $db->ensureIndex('inv_items', 'ux_inv_items_slug', ['slug'], true);
+    $db->ensureIndex('inv_items', 'ix_inv_items_public', ['visibility', 'active', 'name']);
 
     $db->run("CREATE TABLE IF NOT EXISTS inv_locations (
         id {$auto},
@@ -62,7 +62,7 @@ return function (Connection $db): void {
         kind VARCHAR(32) NOT NULL DEFAULT 'store',
         active INT NOT NULL DEFAULT 1
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_locations_code ON inv_locations (code)');
+    $db->ensureIndex('inv_locations', 'ux_inv_locations_code', ['code'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS inv_batches (
         id {$auto},
@@ -73,8 +73,8 @@ return function (Connection $db): void {
         note VARCHAR(255) NOT NULL DEFAULT '',
         FOREIGN KEY (item_id) REFERENCES inv_items(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_batches ON inv_batches (item_id, batch_no)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_inv_batches_expiry ON inv_batches (expires_on)');
+    $db->ensureIndex('inv_batches', 'ux_inv_batches', ['item_id', 'batch_no'], true);
+    $db->ensureIndex('inv_batches', 'ix_inv_batches_expiry', ['expires_on']);
 
     /*
      * The ledger. Append-only: a mistake is corrected by a compensating movement, not by
@@ -101,9 +101,9 @@ return function (Connection $db): void {
         FOREIGN KEY (batch_id) REFERENCES inv_batches(id) ON DELETE SET NULL,
         FOREIGN KEY (reverses_id) REFERENCES inv_movements(id) ON DELETE SET NULL
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_inv_movements_item ON inv_movements (item_id, location_id, id)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_inv_movements_created ON inv_movements (created_at)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_inv_movements_batch ON inv_movements (batch_id)');
+    $db->ensureIndex('inv_movements', 'ix_inv_movements_item', ['item_id', 'location_id', 'id']);
+    $db->ensureIndex('inv_movements', 'ix_inv_movements_created', ['created_at']);
+    $db->ensureIndex('inv_movements', 'ix_inv_movements_batch', ['batch_id']);
 
     // A cache, rebuilt from the ledger — never the authority.
     $db->run("CREATE TABLE IF NOT EXISTS inv_stock_cache (
@@ -115,5 +115,5 @@ return function (Connection $db): void {
         FOREIGN KEY (item_id) REFERENCES inv_items(id) ON DELETE CASCADE,
         FOREIGN KEY (location_id) REFERENCES inv_locations(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_stock_cache ON inv_stock_cache (item_id, location_id)');
+    $db->ensureIndex('inv_stock_cache', 'ux_inv_stock_cache', ['item_id', 'location_id'], true);
 };

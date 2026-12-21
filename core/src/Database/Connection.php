@@ -254,6 +254,54 @@ final class Connection
         }
     }
 
+    /**
+     * Create an index unless it already exists.
+     *
+     * This exists because `CREATE INDEX IF NOT EXISTS` is SQLite syntax that MySQL rejects
+     * outright, so a migration written that way does not merely behave differently on MySQL —
+     * it fails, and the package cannot be installed there at all. Existence is checked first
+     * and the index created with plain, portable syntax.
+     *
+     * @param list<string> $columns
+     */
+    public function ensureIndex(string $table, string $name, array $columns, bool $unique = false): void
+    {
+        if ($columns === []) {
+            throw new RuntimeException("Index {$name} needs at least one column.");
+        }
+        self::assertIdentifiers($table, [...$columns, $name]);
+
+        if ($this->indexExists($table, $name)) {
+            return;
+        }
+
+        $this->run(sprintf(
+            'CREATE %sINDEX %s ON %s (%s)',
+            $unique ? 'UNIQUE ' : '',
+            $this->quote($name),
+            $this->quote($table),
+            implode(', ', array_map([$this, 'quote'], $columns))
+        ));
+    }
+
+    public function indexExists(string $table, string $name): bool
+    {
+        if ($this->driver === 'sqlite') {
+            // Index names are database-wide in SQLite, so the table is not part of the test.
+            return $this->value(
+                "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?",
+                [$name]
+            ) !== null;
+        }
+
+        // In MySQL an index name is scoped to its table, so both are needed.
+        return $this->value(
+            'SELECT 1 FROM information_schema.statistics
+             WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ? LIMIT 1',
+            [$table, $name]
+        ) !== null;
+    }
+
     public function tableExists(string $table): bool
     {
         if ($this->driver === 'sqlite') {

@@ -47,10 +47,7 @@ final class Migrator
         );
         // Uniqueness is the real protection against applying a migration twice; without it
         // a concurrent second request could run the same file again.
-        $this->db->run(
-            'CREATE UNIQUE INDEX IF NOT EXISTS ux_platform_migrations
-             ON platform_migrations (module, version)'
-        );
+        $this->db->ensureIndex('platform_migrations', 'ux_platform_migrations', ['module', 'version'], true);
     }
 
     /**

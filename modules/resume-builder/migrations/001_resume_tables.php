@@ -30,7 +30,7 @@ return function (Connection $db): void {
         updated_at VARCHAR(25) NOT NULL
     )");
     // Every query is "this user's resumes", so the index matches it.
-    $db->run('CREATE INDEX IF NOT EXISTS ix_rb_resumes_user ON rb_resumes (user_id, updated_at)');
+    $db->ensureIndex('rb_resumes', 'ix_rb_resumes_user', ['user_id', 'updated_at']);
 
     /*
      * Suggested courses and certifications, keyed by the skill gap they answer.
@@ -47,5 +47,5 @@ return function (Connection $db): void {
         level VARCHAR(32) NOT NULL DEFAULT 'any',
         active INT NOT NULL DEFAULT 1
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_rb_training_skill ON rb_suggested_training (skill_key, active)');
+    $db->ensureIndex('rb_suggested_training', 'ix_rb_training_skill', ['skill_key', 'active']);
 };

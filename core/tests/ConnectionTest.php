@@ -82,6 +82,46 @@ final class ConnectionTest extends TestCase
         self::assertSame(1, (int)$this->db->value('PRAGMA foreign_keys'));
     }
 
+    public function testEnsureIndexCreatesAnIndexAndIsSafeToRepeat(): void
+    {
+        // The reason this method exists: CREATE INDEX IF NOT EXISTS is SQLite syntax that
+        // MySQL rejects outright, so a migration written that way cannot be applied there
+        // at all. Running it twice must be a no-op on both engines.
+        $this->db->ensureIndex('settings', 'ix_test_value', ['value']);
+        self::assertTrue($this->db->indexExists('settings', 'ix_test_value'));
+
+        $this->db->ensureIndex('settings', 'ix_test_value', ['value']);
+        self::assertTrue($this->db->indexExists('settings', 'ix_test_value'));
+    }
+
+    public function testEnsureIndexCanEnforceUniqueness(): void
+    {
+        $this->db->insert('settings', ['key_name' => 'a', 'value' => 'one']);
+        $this->db->ensureIndex('settings', 'ux_test_value', ['value'], true);
+
+        $this->expectException(\PDOException::class);
+        $this->db->insert('settings', ['key_name' => 'b', 'value' => 'one']);
+    }
+
+    public function testEnsureIndexRefusesAnUnsafeName(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->db->ensureIndex('settings', 'ix; DROP TABLE users', ['value']);
+    }
+
+    public function testEnsureIndexRefusesWithNoColumns(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->db->ensureIndex('settings', 'ix_nothing', []);
+    }
+
+    public function testTheMigrationsLedgerIndexExistsOnBothEngines(): void
+    {
+        // The first thing the Migrator creates, and the statement that failed on MySQL
+        // before this was portable.
+        self::assertTrue($this->db->indexExists('platform_migrations', 'ux_platform_migrations'));
+    }
+
     public function testTableExistsSeesMigratedTables(): void
     {
         self::assertTrue($this->db->tableExists('users'));

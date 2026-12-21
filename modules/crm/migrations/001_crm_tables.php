@@ -31,19 +31,19 @@ return function (Connection $db): void {
         kind VARCHAR(32) NOT NULL DEFAULT 'customer',
         tax_id VARCHAR(64) NOT NULL DEFAULT '',
         website VARCHAR(255) NOT NULL DEFAULT '',
-        address TEXT NOT NULL DEFAULT '',
+        address TEXT NULL,
         city VARCHAR(128) NOT NULL DEFAULT '',
         region VARCHAR(128) NOT NULL DEFAULT '',
         postcode VARCHAR(32) NOT NULL DEFAULT '',
         country VARCHAR(2) NOT NULL DEFAULT '',
-        notes TEXT NOT NULL DEFAULT '',
+        notes TEXT NULL,
         owner_id INT NULL,
         archived INT NOT NULL DEFAULT 0,
         created_at VARCHAR(25) NOT NULL,
         updated_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_companies_slug ON crm_companies (slug)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_companies_name ON crm_companies (name)');
+    $db->ensureIndex('crm_companies', 'ux_crm_companies_slug', ['slug'], true);
+    $db->ensureIndex('crm_companies', 'ix_crm_companies_name', ['name']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_contacts (
         id {$auto},
@@ -55,7 +55,7 @@ return function (Connection $db): void {
         job_title VARCHAR(128) NOT NULL DEFAULT '',
         is_primary INT NOT NULL DEFAULT 0,
         unsubscribed_at VARCHAR(25) NULL,
-        notes TEXT NOT NULL DEFAULT '',
+        notes TEXT NULL,
         archived INT NOT NULL DEFAULT 0,
         created_at VARCHAR(25) NOT NULL,
         updated_at VARCHAR(25) NOT NULL,
@@ -63,8 +63,8 @@ return function (Connection $db): void {
     )");
     // Not unique: the same person can legitimately appear once per company they work for,
     // and an enquiry form must not fail because an address is already on file elsewhere.
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_contacts_email ON crm_contacts (email)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_contacts_company ON crm_contacts (company_id)');
+    $db->ensureIndex('crm_contacts', 'ix_crm_contacts_email', ['email']);
+    $db->ensureIndex('crm_contacts', 'ix_crm_contacts_company', ['company_id']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_enquiries (
         id {$auto},
@@ -72,7 +72,7 @@ return function (Connection $db): void {
         contact_id INT NULL,
         company_id INT NULL,
         subject VARCHAR(255) NOT NULL DEFAULT '',
-        body TEXT NOT NULL DEFAULT '',
+        body TEXT NULL,
         source VARCHAR(64) NOT NULL DEFAULT 'website',
         stage VARCHAR(32) NOT NULL DEFAULT 'new',
         owner_id INT NULL,
@@ -86,9 +86,9 @@ return function (Connection $db): void {
         FOREIGN KEY (contact_id) REFERENCES crm_contacts(id) ON DELETE SET NULL,
         FOREIGN KEY (company_id) REFERENCES crm_companies(id) ON DELETE SET NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_enquiries_ref ON crm_enquiries (reference)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_enquiries_stage ON crm_enquiries (stage, created_at)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_enquiries_contact ON crm_enquiries (contact_id)');
+    $db->ensureIndex('crm_enquiries', 'ux_crm_enquiries_ref', ['reference'], true);
+    $db->ensureIndex('crm_enquiries', 'ix_crm_enquiries_stage', ['stage', 'created_at']);
+    $db->ensureIndex('crm_enquiries', 'ix_crm_enquiries_contact', ['contact_id']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_enquiry_items (
         id {$auto},
@@ -100,7 +100,7 @@ return function (Connection $db): void {
         note VARCHAR(255) NOT NULL DEFAULT '',
         FOREIGN KEY (enquiry_id) REFERENCES crm_enquiries(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_enquiry_items ON crm_enquiry_items (enquiry_id)');
+    $db->ensureIndex('crm_enquiry_items', 'ix_crm_enquiry_items', ['enquiry_id']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_quotations (
         id {$auto},
@@ -114,7 +114,7 @@ return function (Connection $db): void {
         tax_minor INT NOT NULL DEFAULT 0,
         total_minor INT NOT NULL DEFAULT 0,
         valid_until VARCHAR(25) NULL,
-        terms TEXT NOT NULL DEFAULT '',
+        terms TEXT NULL,
         issued_at VARCHAR(25) NULL,
         decided_at VARCHAR(25) NULL,
         owner_id INT NULL,
@@ -124,8 +124,8 @@ return function (Connection $db): void {
         FOREIGN KEY (company_id) REFERENCES crm_companies(id) ON DELETE SET NULL,
         FOREIGN KEY (contact_id) REFERENCES crm_contacts(id) ON DELETE SET NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_quotations_ref ON crm_quotations (reference)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_quotations_status ON crm_quotations (status, created_at)');
+    $db->ensureIndex('crm_quotations', 'ux_crm_quotations_ref', ['reference'], true);
+    $db->ensureIndex('crm_quotations', 'ix_crm_quotations_status', ['status', 'created_at']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_quotation_items (
         id {$auto},
@@ -140,7 +140,7 @@ return function (Connection $db): void {
         line_total_minor INT NOT NULL DEFAULT 0,
         FOREIGN KEY (quotation_id) REFERENCES crm_quotations(id) ON DELETE CASCADE
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_quotation_items ON crm_quotation_items (quotation_id, position)');
+    $db->ensureIndex('crm_quotation_items', 'ix_crm_quotation_items', ['quotation_id', 'position']);
 
     $db->run("CREATE TABLE IF NOT EXISTS crm_notes (
         id {$auto},
@@ -150,5 +150,5 @@ return function (Connection $db): void {
         body TEXT NOT NULL,
         created_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_crm_notes_entity ON crm_notes (entity, entity_id, id)');
+    $db->ensureIndex('crm_notes', 'ix_crm_notes_entity', ['entity', 'entity_id', 'id']);
 };

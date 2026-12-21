@@ -29,7 +29,7 @@ return function (Connection $db): void {
     )");
     // Unique at the database, not only in PHP: two simultaneous sign-ups would otherwise
     // both pass the "is this address taken" check and both insert.
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users (email)');
+    $db->ensureIndex('users', 'ux_users_email', ['email'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS auth_tokens (
         id {$auto},
@@ -39,8 +39,8 @@ return function (Connection $db): void {
         expires_at VARCHAR(25) NOT NULL,
         created_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_auth_tokens_hash ON auth_tokens (token_hash)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_auth_tokens_user ON auth_tokens (user_id, kind)');
+    $db->ensureIndex('auth_tokens', 'ux_auth_tokens_hash', ['token_hash'], true);
+    $db->ensureIndex('auth_tokens', 'ix_auth_tokens_user', ['user_id', 'kind']);
 
     $db->run("CREATE TABLE IF NOT EXISTS auth_attempts (
         id {$auto},
@@ -51,15 +51,15 @@ return function (Connection $db): void {
     )");
     // The throttle counts by (email, attempted_at) and by (ip, attempted_at) on every
     // sign-in, so both need an index or the check slows down as the table grows.
-    $db->run('CREATE INDEX IF NOT EXISTS ix_auth_attempts_email ON auth_attempts (email, attempted_at)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_auth_attempts_ip ON auth_attempts (ip, attempted_at)');
+    $db->ensureIndex('auth_attempts', 'ix_auth_attempts_email', ['email', 'attempted_at']);
+    $db->ensureIndex('auth_attempts', 'ix_auth_attempts_ip', ['ip', 'attempted_at']);
 
     $db->run("CREATE TABLE IF NOT EXISTS settings (
         id {$auto},
         key_name VARCHAR(128) NOT NULL,
         value TEXT NOT NULL
     )");
-    $db->run('CREATE UNIQUE INDEX IF NOT EXISTS ux_settings_key ON settings (key_name)');
+    $db->ensureIndex('settings', 'ux_settings_key', ['key_name'], true);
 
     $db->run("CREATE TABLE IF NOT EXISTS mail_queue (
         id {$auto},
@@ -73,7 +73,7 @@ return function (Connection $db): void {
         created_at VARCHAR(25) NOT NULL,
         updated_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_mail_queue_status ON mail_queue (status, id)');
+    $db->ensureIndex('mail_queue', 'ix_mail_queue_status', ['status', 'id']);
 
     $db->run("CREATE TABLE IF NOT EXISTS activity_log (
         id {$auto},
@@ -85,6 +85,6 @@ return function (Connection $db): void {
         ip VARCHAR(45) NOT NULL DEFAULT '',
         created_at VARCHAR(25) NOT NULL
     )");
-    $db->run('CREATE INDEX IF NOT EXISTS ix_activity_entity ON activity_log (entity, entity_id)');
-    $db->run('CREATE INDEX IF NOT EXISTS ix_activity_created ON activity_log (created_at)');
+    $db->ensureIndex('activity_log', 'ix_activity_entity', ['entity', 'entity_id']);
+    $db->ensureIndex('activity_log', 'ix_activity_created', ['created_at']);
 };
